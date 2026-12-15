@@ -9,8 +9,9 @@ import semver from 'semver';
  * (`unmetRequirements` in `@deepseek-ai/dsh-app-boot`), so a prerelease build
  * such as 0.2.2-rc.2 only installs when the range was written for prereleases.
  *
- * These cases pin the two builds this plugin was checked against and the ones
- * it was not, so a future range edit cannot silently lock users out.
+ * These cases pin the builds this plugin was checked against — the 0.2.2 rc
+ * line and 0.3.0-rc.2 — and the ones it was not, so a future range edit cannot
+ * silently lock users out.
  */
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const accepts = (version) => semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true });
@@ -20,10 +21,15 @@ test('engines.dsh accepts the DSH builds this plugin supports', () => {
   assert.equal(accepts('0.2.2-rc.2'), true, 'the next desktop build, verified against its packages');
   assert.equal(accepts('0.2.2-rc.5'), true, 'the build the plugin was re-verified on');
   assert.equal(accepts('0.2.3'), true, 'later patches of the same minor line');
+  assert.equal(accepts('0.3.0-rc.2'), true, 'the build this plugin was adapted to');
+  assert.equal(accepts('0.3.0'), true, 'the stable release of the adapted line');
 });
 
 test('engines.dsh refuses the builds it was never checked against', () => {
   assert.equal(accepts('0.2.1-rc.5'), false, 'older minor line');
   assert.equal(accepts('0.2.2-alpha.3'), false, 'earlier prerelease of the targeted minor');
-  assert.equal(accepts('0.3.0-rc.1'), false, 'next minor may break the card DOM');
+  assert.equal(accepts('0.3.0-rc.1'), false, 'earlier prerelease of the adapted minor');
+  assert.equal(accepts('0.3.0-alpha.1'), false, 'alpha of the adapted minor');
+  assert.equal(accepts('0.4.0-alpha.1'), false, 'next minor, never checked');
+  assert.equal(accepts('0.4.0'), false, 'next minor, never checked');
 });
