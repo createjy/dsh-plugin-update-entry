@@ -212,7 +212,7 @@ $ node -e "const s=require('semver');const r=require('./package.json').engines.d
 ## 5. 限制与未覆盖项
 
 - **没有在 0.3.0-rc.4 上真机启动**：本机 DSH 仍是 0.2.2-rc.5。rc.2 时做过临时 profile 的 `dsh web` 冒烟（`HOST-CONTRACT-0.3.0.md` §5），rc.4 未重做；本文件的 rc.4 结论来自 npm 发布包的静态比对与官方 tag 树。**补充（t6 复核）**：rc.4 的真机启动与浏览器冒烟已由 t6 阶段的独立复核在临时实例上补齐，实测数据见 §7——本节说的是 t5 自身的取证范围，两条并不冲突。
-- **没有在浏览器内执行 rc.4 的 `client.js`**：点击、浮层、更新进度等运行期行为属于冒烟/验证环节，本次未覆盖。
+- **没有在浏览器内执行 rc.4 的 `client.js`**：点击、浮层、更新进度等运行期行为属于冒烟/验证环节，本次未覆盖。**补充（t6 复核）**：rc.4 的 `client.js` 已在临时实例的浏览器内实测点击、浮层与更新进度，实测数据见 §7——本节说的是 t5 自身的取证范围。
 - **指南缺失 ≠ 没有破坏性变更**：如果 rc.3 / rc.4 存在未写进 `docs/upgrade-guide` 的行为变化，只有 §2 的九个耦合点被覆盖。
 - 证据目录 `/tmp/rc4probe/` 是解包缓存，可能被清理；重建方式：`npm pack @deepseek-ai/dsh-<pkg>@0.3.0-rc.4`（如 `dsh-app-boot`、`dsh-plugin-manager`、`dsh-client-ui-plugin-manager`、`dsh-client-modules`、`cordis@4.2.1`）后解包到同名目录即可复现上述命令。
 
