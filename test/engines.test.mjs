@@ -27,7 +27,8 @@ test('engines.dsh accepts every build from the verified minimum onwards', () => 
   assert.equal(accepts('0.2.3'), true, 'later patches of the same minor line');
   assert.equal(accepts('0.3.0-rc.1'), true, 'earlier prerelease of the 0.3.0 line');
   assert.equal(accepts('0.3.0-rc.2'), true, 'the build this plugin was adapted to');
-  assert.equal(accepts('0.3.0-rc.4'), true, 'the current latest, host contract re-checked');
+  assert.equal(accepts('0.3.0-rc.4'), true, 'the 0.3.0 line, host contract re-checked');
+  assert.equal(accepts('0.3.0-rc.5'), true, 'the current latest, host contract re-checked');
   assert.equal(accepts('0.3.0'), true, 'the stable release of the adapted line');
   assert.equal(accepts('0.4.0-alpha.1'), true, 'next minor, loads with the runtime self-check');
   assert.equal(accepts('0.4.0'), true, 'next minor, loads with the runtime self-check');
