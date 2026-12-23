@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-update-entry",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Update entry before each DSH plugin card switch: pick a version and read its release notes, or update a chosen subset of plugins from one toolbar panel with live timing.",
   "type": "module",
   "main": "index.js",
@@ -16,14 +16,11 @@
     },
     "client": {
       "platform": "web",
-      "immediately": true,
-      "inject": [
-        "@deepseek-ai/dsh-client-ui-plugin-manager"
-      ]
+      "immediately": true
     }
   },
   "engines": {
-    "dsh": "^0.2.2-rc.1 || ^0.3.0-rc.2"
+    "dsh": ">=0.2.2-rc.1"
   },
   "files": [
     "index.js",

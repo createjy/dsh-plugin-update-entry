@@ -293,3 +293,31 @@ test('dom: unread versions are re-read in parallel and installs show their time'
   assert.match(output, /3b took 5/);
   assert.match(output, /5 eta true/);
 });
+
+/**
+ * 1.0.7 opens `engines.dsh` so a future host still loads this bundle. The
+ * contract that keeps that safe is fail-closed: when the anchors the plugin
+ * hangs off are gone, it mounts nothing, throws nothing, and warns exactly
+ * once — naming the running DSH version — but only when the page still looks
+ * like the official plugins page (an unrelated page stays silent).
+ */
+test('dom: a changed plugin page layout mounts nothing and warns once', { skip: noJsdom || noCordis }, () => {
+  for (const caseName of ['page', 'scope', 'card']) {
+    const output = execFileSync(process.execPath, [harness('harness-noanchor.mjs'), caseName], {
+      encoding: 'utf8',
+      timeout: 120000,
+      env: { ...process.env },
+    });
+    assert.match(output, new RegExp(`0 case ${caseName}`));
+    assert.match(output, /1 threw false/);
+    assert.match(output, /2 injected 0/);
+    assert.match(output, /3 bodyUnchanged true/);
+    if (caseName === 'page') {
+      assert.match(output, /4 warns 0/);
+    } else {
+      assert.match(output, /4 warns 1/);
+      assert.match(output, /6 hasVersion true/);
+      assert.match(output, /5 warnText.*layout is not recognised/);
+    }
+  }
+});

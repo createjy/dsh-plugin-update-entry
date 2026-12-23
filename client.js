@@ -813,6 +813,7 @@
         let scanFailures = 0;
         let disposed = false;
         let uid = 0;
+        let anchorWarned = false;
 
         /* Bulk update targets the official toolbar's “N plugins can be updated”
          * note. That note is rendered by React only while every check is done,
@@ -1089,12 +1090,48 @@
           });
         }
 
+        /* Runtime self-check. From 1.0.7 the `engines.dsh` range has no upper
+         * bound, so a future host that renames the anchors this plugin hangs
+         * off will load us anyway. In that case we must touch nothing: no
+         * button, no panel, no error thrown into the host. When some official
+         * plugin-page marker is still there (so we know this IS the plugins
+         * page and the layout changed rather than the user being elsewhere),
+         * say so once in the console with the running DSH version. */
+        function hostVersion() {
+          try {
+            const boot = window.__DSH_BOOT__;
+            const version = boot && boot.release && boot.release.version;
+            return typeof version === 'string' ? version : '';
+          } catch {
+            return '';
+          }
+        }
+
+        function warnAnchorOnce(reason) {
+          if (anchorWarned) return;
+          anchorWarned = true;
+          const version = hostVersion();
+          warn(
+            `the plugin page layout is not recognised${version ? ` (DSH ${version})` : ''}`,
+            `${reason}; nothing was mounted. Update dsh-plugin-update-entry if a newer version exists.`,
+          );
+        }
+
+        function pageLooksLikePlugins() {
+          return Boolean(
+            document.querySelector(SEL.toolbar)
+              || document.querySelector(SEL.card)
+              || document.querySelector(SEL.scopeAlt),
+          );
+        }
+
         function scan() {
           if (disposed) return;
           const host = scope();
           if (!host) {
+            if (pageLooksLikePlugins()) warnAnchorOnce(`no ${SEL.scope}`);
             for (const li of [...entries.keys()]) removeEntry(li);
-            ensureBulkButton();
+            dropBulkButton();
             return;
           }
           const live = new Set();
@@ -1103,7 +1140,9 @@
             if (!name) continue;
             live.add(li);
             const end = li.querySelector(SEL.end);
-            const badged = Boolean(end && hasBadge(li));
+            const badge = hasBadge(li);
+            if (badge && !end) warnAnchorOnce(`no ${SEL.end} on a card with an update badge`);
+            const badged = Boolean(end && badge);
             const entry = entries.get(li);
             if (!badged) {
               if (entry) removeEntry(li);
@@ -1936,13 +1975,20 @@
          * after the note when one is there. Only losing the toolbar itself (a
          * different tab) unmounts it. Losing the note must never abandon a run
          * that is already in flight. */
+        /* Used when the page anchors are gone: leave no trace of this plugin's
+         * own button either. A run that is already in flight keeps its panel
+         * so its result is still readable. */
+        function dropBulkButton() {
+          if (bulk.button && bulk.button.isConnected) bulk.button.remove();
+          bulk.button = null;
+          bulk.anchor = null;
+          if (bulk.phase !== 'running') closeBulk();
+        }
+
         function ensureBulkButton() {
           const toolbar = document.querySelector(SEL.toolbar);
           if (!toolbar) {
-            if (bulk.button && bulk.button.isConnected) bulk.button.remove();
-            bulk.button = null;
-            bulk.anchor = null;
-            if (bulk.phase !== 'running') closeBulk();
+            dropBulkButton();
             return;
           }
           const note = toolbar.querySelector(SEL.note);

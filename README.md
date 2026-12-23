@@ -108,14 +108,14 @@ dsh-plugin-update-entry
 也可以直接装 Release 里附带的 `npm pack` 产物（与 npm 上的 tarball 是同一份字节）：
 
 ```
-https://github.com/createjy/dsh-plugin-update-entry/releases/download/v1.0.6/dsh-plugin-update-entry-1.0.6.tgz
+https://github.com/createjy/dsh-plugin-update-entry/releases/download/v1.0.7/dsh-plugin-update-entry-1.0.7.tgz
 ```
 
 装好后插件页会多出一行「插件更新入口」，默认启用。它自己也是一个普通组合包，可以随时关掉——关掉后注入的按钮和浮层会一并移除，页面回到原样。
 
 **要求**：DSH 桌面端或 Web 端（Client 侧插件）。插件本身没有 Host 逻辑，不需要重启后端。
 
-**兼容版本**：`engines.dsh = ^0.2.2-rc.1 || ^0.3.0-rc.2`（`>=0.2.2-rc.1 <0.3.0-0` 或 `>=0.3.0-rc.2 <0.4.0-0`，`includePrerelease`）。rc.1 / rc.3 / rc.5 都在桌面端实机跑过，rc.5 是零改动适配（它的官方客户端 bundle 与 rc.3 只差 `sourceMappingURL`）。0.3.0-rc.2 也是代码零改动适配：94 条官方指南逐条判定没有一条适用于本插件，宿主契约实测 cordis 4.2、加载器与 `listBundles` 字段均未变，临时 profile 上已实测可安装并进入 boot manifest；本次只扩了 `engines.dsh` 让安装闸门放行。0.3.0-rc.3 / rc.4 仍是代码零改动：tag `dsh-v0.3.0-rc.4` 的 `docs/upgrade-guide/` 没有新增 rc.3/rc.4 目录（最新仍是 `v0.3.0-rc.2`），引擎闸门、DOM 锚点、`plugin-manager/update-state`、`BundleInfo` 字段与 cordis 4.2.1 逐项比对均未变，`<0.4.0-0` 的上界本来就覆盖它们；1.0.6 是第一个带这条范围的发布版。
+**兼容版本**：`engines.dsh = >=0.2.2-rc.1`（无上限）。1.0.2 及更早版本把范围写成 `^0.2.2-rc.1`，1.0.6 写成 `^0.2.2-rc.1 || ^0.3.0-rc.2`，结果 DSH 升级到下一个 minor 时，宿主在加载插件**之前**就用 `unmetRequirements` 把这个 bundle 静默跳过——插件连出现在页面上都做不到，自然也没法靠它更新自己。所以 1.0.7 起只保留下限：下限是最后一个实测过的版本（0.2.2-rc.1），之后任何版本都会加载。不再有版本上限之后，防线移到了运行时：见下面「锚点自检」。如果你从 0.2.x 升到 0.3.0 时已装的还是旧版、被跳过了，可以先 `dsh plugin --profile <profile> allow-version dsh-plugin-update-entry@<已装版本> --dsh-version <DSH 版本> --accept-risk` 临时放行，或者 `dsh plugin --profile <profile> add dsh-plugin-update-entry@latest` 直接装 1.0.7。
 rc.3 起 `listBundles` 用 `update: 'registry' | 'git'` 取代 `updatable: true`，插件同时读两种形状；官方 CSS module 前缀是构建产物（rc.2 是 `X_2TxG_`，rc.5 回到 `w6M7KW_`），插件只匹配类名子串。
 
 ## 边界与取舍
@@ -171,6 +171,10 @@ Client 插件调 Host 服务的常规写法是 `inject: ['remote.pluginManager']
 | ③ fetch | `POST /api/pluginManager/<method>` |
 
 `args` 必须是按参数名索引的普通对象（`{ name, options }`），不是数组——网关按 `descriptor.parameters` 的 wire 名组装参数。读操作任一层失败都能换下一层；写操作只在错误能证明「请求没发出去」时才重试，否则可能把一次更新下发两遍。
+
+### 锚点自检：没有版本上限之后怎么不添乱
+
+宿主 UI 换了布局、页面锚点（`[data-plugin-body]`/`[data-plugin-panel]`、卡片里的 `[class*="cardEnd"]`）消失时，插件什么都不挂：不插按钮、不弹面板、不抛错，页面保持原样。确认识别不了的是插件页（页面上仍有官方插件页的标记）时，控制台打**一条**警告并带上当前 DSH 版本，供反馈问题定位；不在页面上新增任何横幅。这一行为由 `test/harness/harness-noanchor.mjs` 的三个场景固化：无关页面完全安静、插件页锚点缺失、有徽标的卡片缺 `cardEnd`。
 
 ### 依赖与权限
 
