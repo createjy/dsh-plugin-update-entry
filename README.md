@@ -115,7 +115,7 @@ https://github.com/createjy/dsh-plugin-update-entry/releases/download/v1.0.5/dsh
 
 **要求**：DSH 桌面端或 Web 端（Client 侧插件）。插件本身没有 Host 逻辑，不需要重启后端。
 
-**兼容版本**：`engines.dsh = ^0.2.2-rc.1 || ^0.3.0-rc.2`（`>=0.2.2-rc.1 <0.3.0-0` 或 `>=0.3.0-rc.2 <0.4.0-0`，`includePrerelease`）。rc.1 / rc.3 / rc.5 都在桌面端实机跑过，rc.5 是零改动适配（它的官方客户端 bundle 与 rc.3 只差 `sourceMappingURL`）。0.3.0-rc.2 也是代码零改动适配：94 条官方指南逐条判定没有一条适用于本插件，宿主契约实测 cordis 4.2、加载器与 `listBundles` 字段均未变，临时 profile 上已实测可安装并进入 boot manifest；本次只扩了 `engines.dsh` 让安装闸门放行。
+**兼容版本**：`engines.dsh = ^0.2.2-rc.1 || ^0.3.0-rc.2`（`>=0.2.2-rc.1 <0.3.0-0` 或 `>=0.3.0-rc.2 <0.4.0-0`，`includePrerelease`）。rc.1 / rc.3 / rc.5 都在桌面端实机跑过，rc.5 是零改动适配（它的官方客户端 bundle 与 rc.3 只差 `sourceMappingURL`）。0.3.0-rc.2 也是代码零改动适配：94 条官方指南逐条判定没有一条适用于本插件，宿主契约实测 cordis 4.2、加载器与 `listBundles` 字段均未变，临时 profile 上已实测可安装并进入 boot manifest；本次只扩了 `engines.dsh` 让安装闸门放行。0.3.0-rc.3 / rc.4 仍是代码零改动：tag `dsh-v0.3.0-rc.4` 的 `docs/upgrade-guide/` 没有新增 rc.3/rc.4 目录（最新仍是 `v0.3.0-rc.2`），引擎闸门、DOM 锚点、`plugin-manager/update-state`、`BundleInfo` 字段与 cordis 4.2.1 逐项比对均未变，`<0.4.0-0` 的上界本来就覆盖它们；1.0.6 是第一个带这条范围的发布版。
 rc.3 起 `listBundles` 用 `update: 'registry' | 'git'` 取代 `updatable: true`，插件同时读两种形状；官方 CSS module 前缀是构建产物（rc.2 是 `X_2TxG_`，rc.5 回到 `w6M7KW_`），插件只匹配类名子串。
 
 ## 边界与取舍

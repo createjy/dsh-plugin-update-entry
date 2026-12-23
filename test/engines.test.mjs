@@ -10,8 +10,8 @@ import semver from 'semver';
  * such as 0.2.2-rc.2 only installs when the range was written for prereleases.
  *
  * These cases pin the builds this plugin was checked against — the 0.2.2 rc
- * line and 0.3.0-rc.2 — and the ones it was not, so a future range edit cannot
- * silently lock users out.
+ * line and the 0.3.0 rc line through rc.4 — and the ones it was not, so a
+ * future range edit cannot silently lock users out.
  */
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const accepts = (version) => semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true });
@@ -22,6 +22,8 @@ test('engines.dsh accepts the DSH builds this plugin supports', () => {
   assert.equal(accepts('0.2.2-rc.5'), true, 'the build the plugin was re-verified on');
   assert.equal(accepts('0.2.3'), true, 'later patches of the same minor line');
   assert.equal(accepts('0.3.0-rc.2'), true, 'the build this plugin was adapted to');
+  assert.equal(accepts('0.3.0-rc.3'), true, 'the next prerelease, host contract re-checked');
+  assert.equal(accepts('0.3.0-rc.4'), true, 'the current latest, host contract re-checked');
   assert.equal(accepts('0.3.0'), true, 'the stable release of the adapted line');
 });
 
