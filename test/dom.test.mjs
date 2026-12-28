@@ -111,6 +111,23 @@ test('dom: the bulk panel hides up-to-date rows and retries unread ones', { skip
 });
 
 /**
+ * A package the bulk panel found an update for must also get its card entry
+ * when the official "可更新" badge is missing — the badge only appears after
+ * the official refresh, which the bulk path deliberately skips. The entry has
+ * to open with the already-read version list and switch off after success.
+ */
+test('dom: a bulk-detected update also mounts the card entry without a badge', { skip: noJsdom || noCordis }, () => {
+  const output = run('harness-card-known.mjs');
+  assert.match(output, /1 beforeBulk \[false,false,false\]/);
+  assert.match(output, /2 afterBulk \[true,false,false\]/);
+  assert.match(output, /2b badgeAbsent true/);
+  assert.match(output, /3 popover true versions \["2\.6\.4","2\.6\.3"\]/);
+  assert.match(output, /3b chip 已安装 2\.5\.0/);
+  assert.match(output, /4 updates \[\["updateBundle","dsh-flaky","2\.6\.4"\]\]/);
+  assert.match(output, /4b entryGone true/);
+});
+
+/**
  * The official "N plugins can be updated" note only exists once every
  * background check finished, so pressing Refresh hides it for minutes. The
  * one-click entry is the fast path that skips that serial check, so it has to
@@ -320,4 +337,28 @@ test('dom: a changed plugin page layout mounts nothing and warns once', { skip: 
       assert.match(output, /5 warnText.*layout is not recognised/);
     }
   }
+});
+
+/**
+ * 0.4.0-rc.1 turned the card list into a left rail: each package is a
+ * `div.entryRow[data-plugin-package]` whose only child is a `<button>` that
+ * carries an `updateDot[aria-label]` instead of a status tag, and there is no
+ * `cardEnd` to insert before a switch. The entry has to sit after that button,
+ * open a fixed-positioned popover (the rail clips), and leave rows without a
+ * dot alone.
+ */
+test('dom: 0.4.0-rc.1 rail rows get the entry after the row button', { skip: noJsdom || noCordis }, () => {
+  const output = run('harness-rail.mjs');
+  assert.match(output, /0 rows 2 slots 1/);
+  assert.match(output, /1 button 更新 row dsh-mcp-connector/);
+  assert.match(output, /1b order true/);
+  assert.match(output, /1c untouched true/);
+  assert.match(output, /2 rows \[ '0\.2\.1002026-11-01✓', '0\.2\.992026-10-20✓' \]/);
+  assert.match(output, /3b fixed true \d+px \d+px/);
+  assert.match(output, /4 hover .*修复 MCP 连接超时/);
+  assert.match(output, /5 afterLeave false/);
+  assert.match(output, /popoverAlive true rowsNow 2/);
+  assert.match(output, /6c confirm true/);
+  assert.match(output, /7 update .*已更新到 0\.2\.100/);
+  assert.match(output, /8 calls \[\["listVersions","dsh-mcp-connector","\{\}"\],\["updateBundle","dsh-mcp-connector","0\.2\.100"\]\]/);
 });

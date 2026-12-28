@@ -391,9 +391,14 @@
       const SEL = {
         scope: '[data-plugin-body]',
         scopeAlt: '[data-plugin-panel]',
-        card: 'li[data-plugin-package]',
+        /* 0.3.0-rc.x cards are `li[data-plugin-package]`; 0.4.0 replaced the
+         * card list with a left rail whose rows are `div.entryRow[data-plugin-package]`. */
+        card: '[data-plugin-package]',
+        row: '[class*="entryRow"]',
         end: '[class*="cardEnd"]',
         badge: '[class*="statusTag"]',
+        /* The rail has no status tag; it marks a row with a dot told apart by aria-label. */
+        dot: '[class*="updateDot"]',
         toggle: '[class*="bundleToggle"]',
         switch: '[role="switch"]',
         toolbar: '[data-plugin-toolbar]',
@@ -429,6 +434,9 @@
   .pue-open{position:relative;z-index:3}
   .pue-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:4;box-sizing:border-box;display:flex;flex-direction:column;width:min(320px,calc(100vw - 32px));max-height:min(360px,60vh);background:var(--dsw-alias-bg-layer-3);border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);box-shadow:var(--dsw-shadow-lv3);color:var(--dsw-alias-label-primary);animation:pue-in .12s ease-out}
   .pue-pop[data-flip="up"]{top:auto;bottom:calc(100% + 6px)}
+  .pue-slot[data-row="true"]{flex:none;margin-inline-start:2px}
+  .pue-slot[data-row="true"] .pue-btn{height:22px;padding:0 6px;font-size:11px}
+  .pue-pop[data-fixed="true"]{position:fixed;right:auto;z-index:61}
   @keyframes pue-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
   .pue-head{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 12px;min-width:0}
   .pue-hint{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}
@@ -801,6 +809,7 @@
         const t = makeTranslate(ctx);
         const entries = new Map();
         const versionCache = new Map();
+        const knownUpdates = new Map();
         const versionPending = new Map();
         const notesCache = new Map();
         const repoCache = new Map();
@@ -1139,10 +1148,13 @@
             const name = li.getAttribute('data-plugin-package');
             if (!name) continue;
             live.add(li);
-            const end = li.querySelector(SEL.end);
+            /* Rail rows have no cardEnd and no switch: the whole row is the
+             * anchor and the slot goes next to the row's own button. */
+            const row = !li.querySelector(SEL.end) && li.matches(SEL.row);
+            const end = row ? li : li.querySelector(SEL.end);
             const badge = hasBadge(li);
             if (badge && !end) warnAnchorOnce(`no ${SEL.end} on a card with an update badge`);
-            const badged = Boolean(end && badge);
+            const badged = Boolean(end && (badge || knownUpdates.has(name)));
             const entry = entries.get(li);
             if (!badged) {
               if (entry) removeEntry(li);
@@ -1153,7 +1165,7 @@
               continue;
             }
             if (entry) removeEntry(li);
-            mount(li, end, name);
+            mount(li, end, name, row);
           }
           for (const li of [...entries.keys()]) {
             if (!live.has(li) || !li.isConnected) removeEntry(li);
@@ -1167,11 +1179,17 @@
             if (!text) continue;
             if (BADGE_TEXTS.some((label) => text === label || text.includes(label))) return tag;
           }
+          for (const dot of li.querySelectorAll(SEL.dot)) {
+            const label = (dot.getAttribute('aria-label') || '').trim();
+            if (!label) continue;
+            if (BADGE_TEXTS.some((text) => label === text || label.includes(text))) return dot;
+          }
           return null;
         }
 
-        function mount(li, end, name) {
+        function mount(li, end, name, row) {
           const slot = el('span', { class: 'pue-slot' });
+          if (row) slot.dataset.row = 'true';
           const button = el('button', {
             class: 'pue-btn',
             type: 'button',
@@ -1180,13 +1198,15 @@
             title: t('entryLabel', { name }),
           }, t('entry'));
           slot.append(button);
-          end.insertBefore(slot, end.firstElementChild);
+          if (row) end.append(slot);
+          else end.insertBefore(slot, end.firstElementChild);
           uid += 1;
           const entry = {
             li,
             slot,
             button,
             name,
+            row: Boolean(row),
             uid: `pue-${uid}`,
             popover: null,
             body: null,
@@ -1320,6 +1340,7 @@
           const head = el('div', { class: 'pue-head' }, title, chip, stamp, close);
           const body = el('div', { class: 'pue-body' });
           const foot = el('div', { class: 'pue-foot' });
+          if (entry.row) popover.dataset.fixed = 'true';
           popover.append(head, body, foot);
           popover.addEventListener('pointerdown', (event) => event.stopPropagation());
           popover.addEventListener('click', (event) => event.stopPropagation());
@@ -1957,6 +1978,7 @@
           view.current = null;
           running = null;
           versionCache.delete(entry.name);
+          knownUpdates.delete(entry.name);
           render(entry);
           syncBusyAll();
           if (outcome.kind === 'done' || outcome.kind === 'restart') {
@@ -2243,6 +2265,10 @@
               elapsed: 0,
               retried: false,
             }));
+            const current = new Set(bulk.items.map((item) => item.name));
+            for (const key of [...knownUpdates.keys()]) {
+              if (!current.has(key)) knownUpdates.delete(key);
+            }
             bulk.phase = bulk.items.length ? 'listed' : 'empty';
             for (const item of bulk.items) primeBulkVersions(item);
           } catch (error) {
@@ -2290,6 +2316,7 @@
           if (!list || list.status !== 'listed') {
             item.phase = list && list.status === 'refused' ? 'refused' : 'error';
             item.to = '';
+            knownUpdates.delete(item.name);
             return;
           }
           item.phase = 'listed';
@@ -2299,6 +2326,14 @@
            * deprecated. Everything else stays listed but unselected. */
           const pick = shown.find((candidate) => !installBlocker(candidate) && !candidate.deprecated);
           item.to = pick ? pick.version : '';
+          /* The card entry has a second trigger besides the official badge:
+           * a package the bulk check found a newer installable version for.
+           * The badge only appears after the official refresh, which the
+           * bulk path deliberately skips, so without this the panel could
+           * list updates the list insists do not exist. */
+          if (item.to && item.to !== item.from) knownUpdates.set(item.name, item.to);
+          else knownUpdates.delete(item.name);
+          schedule();
         }
 
         /* An install takes minutes and the Host offers no progress stream, so the
@@ -2808,6 +2843,7 @@
             item.state = ok ? 'done' : 'failed';
             item.error = ok ? '' : bulkOutcomeText(outcome);
             versionCache.delete(item.name);
+            knownUpdates.delete(item.name);
             renderBulk();
             if (ok) schedule();
           };
@@ -3098,6 +3134,23 @@
         function position(entry) {
           const popover = entry.popover;
           if (!popover) return;
+          /* The rail row is a 207px-wide column, so an absolutely positioned
+           * panel inside it would be clipped by the scrolling list. Anchor it
+           * to the viewport instead and keep it on screen. */
+          if (entry.row) {
+            const anchor = entry.slot.getBoundingClientRect();
+            const width = popover.offsetWidth || 320;
+            const height = popover.offsetHeight || 0;
+            const margin = 8;
+            const left = Math.min(Math.max(anchor.right + 6, margin), Math.max(margin, window.innerWidth - width - margin));
+            let top = anchor.top - 4;
+            if (top + height > window.innerHeight - margin) top = window.innerHeight - height - margin;
+            if (top < margin) top = margin;
+            popover.style.left = `${Math.round(left)}px`;
+            popover.style.top = `${Math.round(top)}px`;
+            popover.removeAttribute('data-flip');
+            return;
+          }
           popover.removeAttribute('data-flip');
           const host = scope();
           const bound = host ? host.getBoundingClientRect().bottom : window.innerHeight;
