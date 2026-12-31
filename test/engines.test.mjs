@@ -32,6 +32,7 @@ test('engines.dsh accepts every build from the verified minimum onwards', () => 
   assert.equal(accepts('0.3.0'), true, 'the stable release of the adapted line');
   assert.equal(accepts('0.4.0-alpha.1'), true, 'next minor, loads with the runtime self-check');
   assert.equal(accepts('0.4.0-rc.1'), true, 'the rail-list layout this plugin was adapted to');
+  assert.equal(accepts('0.4.1-alpha.1'), true, 'the latest alpha, re-verified against its packages');
   assert.equal(accepts('0.4.0'), true, 'next minor, loads with the runtime self-check');
   assert.equal(accepts('9.0.0'), true, 'a far future major still loads');
 });

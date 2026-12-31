@@ -8,7 +8,7 @@
 
 ![插件卡片上的更新入口，右侧是版本选择与悬停说明](docs/images/hero.png)
 
-> 上面的截图拍的是 0.3 的卡片列表。DSH 0.4.0-rc.1 把插件页改成了左侧列表 + 右侧详情：入口从「卡片开关之前」挪到列表行的行尾，弹层内容与交互不变。
+> 上面的截图拍的是 0.3 的卡片列表。DSH 0.4.0-rc.1 把插件页改成了左侧列表 + 右侧详情（0.4.1-alpha.1 沿用）：入口从「卡片开关之前」挪到列表行的行尾，弹层内容与交互不变。
 
 
 > **English.** A DSH plugin that puts an update control immediately before each plugin card's
@@ -113,15 +113,15 @@ dsh-plugin-update-entry
 也可以直接装 Release 里附带的 `npm pack` 产物（与 npm 上的 tarball 是同一份字节）：
 
 ```
-https://github.com/createjy/dsh-plugin-update-entry/releases/download/v1.0.9/dsh-plugin-update-entry-1.0.9.tgz
+https://github.com/createjy/dsh-plugin-update-entry/releases/download/v1.0.10/dsh-plugin-update-entry-1.0.10.tgz
 ```
 
 装好后插件页会多出一行「插件更新入口」，默认启用。它自己也是一个普通组合包，可以随时关掉——关掉后注入的按钮和浮层会一并移除，页面回到原样。
 
 **要求**：DSH 桌面端或 Web 端（Client 侧插件）。插件本身没有 Host 逻辑，不需要重启后端。
 
-**兼容版本**：`engines.dsh = >=0.2.2-rc.1`（无上限）。1.0.2 及更早版本把范围写成 `^0.2.2-rc.1`，1.0.6 写成 `^0.2.2-rc.1 || ^0.3.0-rc.2`，结果 DSH 升级到下一个 minor 时，宿主在加载插件**之前**就用 `unmetRequirements` 把这个 bundle 静默跳过——插件连出现在页面上都做不到，自然也没法靠它更新自己。所以 1.0.7 起只保留下限：下限是最后一个实测过的版本（0.2.2-rc.1），之后任何版本都会加载。不再有版本上限之后，防线移到了运行时：见下面「锚点自检」。如果你从 0.2.x 升到 0.3.0 时已装的还是旧版、被跳过了，可以先 `dsh plugin --profile <profile> allow-version dsh-plugin-update-entry@<已装版本> --dsh-version <DSH 版本> --accept-risk` 临时放行，或者 `dsh plugin --profile <profile> add dsh-plugin-update-entry@latest` 直接装 1.0.9。0.3.0-rc.5 的复核结论与 rc.4 相同——宿主耦合点无变化、插件代码零改动（见 `docs/UPGRADE-0.3.0-rc5.md`）。0.4.0-rc.1 则是**一次真正的 UI 改版**：官方把卡片列表换成了左侧列表 + 右侧详情（`cardEnd`/`bundleToggle`/`updatesNote` 与卡片上的状态标签都消失了），1.0.9 为此补了一组列表行锚点和 fixed 浮层（见 `docs/UPGRADE-0.4.0-rc1.md`）。
-rc.3 起 `listBundles` 用 `update: 'registry' | 'git'` 取代 `updatable: true`，插件同时读两种形状；官方 CSS module 前缀是构建产物（0.3.0-rc.5 与 0.4.0-rc.1 的插件页都是 `X_2TxG_`，0.4.0-rc.1 新加的左侧列表是 `xh_dMW_`；0.2.2-rc.5 时的桌面构建是 `w6M7KW_`），插件只匹配类名子串。
+**兼容版本**：`engines.dsh = >=0.2.2-rc.1`（无上限）。1.0.2 及更早版本把范围写成 `^0.2.2-rc.1`，1.0.6 写成 `^0.2.2-rc.1 || ^0.3.0-rc.2`，结果 DSH 升级到下一个 minor 时，宿主在加载插件**之前**就用 `unmetRequirements` 把这个 bundle 静默跳过——插件连出现在页面上都做不到，自然也没法靠它更新自己。所以 1.0.7 起只保留下限：下限是最后一个实测过的版本（0.2.2-rc.1），之后任何版本都会加载。不再有版本上限之后，防线移到了运行时：见下面「锚点自检」。如果你从 0.2.x 升到 0.3.0 时已装的还是旧版、被跳过了，可以先 `dsh plugin --profile <profile> allow-version dsh-plugin-update-entry@<已装版本> --dsh-version <DSH 版本> --accept-risk` 临时放行，或者 `dsh plugin --profile <profile> add dsh-plugin-update-entry@latest` 直接装 1.0.10。0.3.0-rc.5 的复核结论与 rc.4 相同——宿主耦合点无变化、插件代码零改动（见 `docs/UPGRADE-0.3.0-rc5.md`）。0.4.0-rc.1 则是**一次真正的 UI 改版**：官方把卡片列表换成了左侧列表 + 右侧详情（`cardEnd`/`bundleToggle`/`updatesNote` 与卡片上的状态标签都消失了），1.0.9 为此补了一组列表行锚点和 fixed 浮层（见 `docs/UPGRADE-0.4.0-rc1.md`）。0.4.1-alpha.1 复核：指南 0 命中、插件页锚点与 rc.1 完全一致、插件代码零改动（见 `docs/UPGRADE-0.4.1-alpha1.md`）。
+rc.3 起 `listBundles` 用 `update: 'registry' | 'git'` 取代 `updatable: true`，插件同时读两种形状；官方 CSS module 前缀是构建产物（0.3.0-rc.5、0.4.0-rc.1 与 0.4.1-alpha.1 的插件页都是 `X_2TxG_`，0.4.0-rc.1 新加的左侧列表（alpha.1 沿用）是 `xh_dMW_`；0.2.2-rc.5 时的桌面构建是 `w6M7KW_`），插件只匹配类名子串。
 
 ## 边界与取舍
 
