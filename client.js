@@ -41,7 +41,7 @@
    * Pure helpers (also exported for `node --test`, see `__pure` below)
    * ------------------------------------------------------------------ */
 
-  const BUILD = '1.0.5';
+  const BUILD = '1.0.11';
 
   /* Read a cordis service by its registration name, without the ctx proxy guard.
    *
@@ -51,12 +51,20 @@
    * declared does not make `.pluginManager` reachable — the proxy only resolves
    * dotted names through an `associate` tracker, which re-enters the same guard.
    *
-   * `ctx.get(name)` is the documented unguarded read (cordis ReflectService
-   * mixes it onto every context) and returns `undefined` instead of throwing when
-   * the service is not mounted yet. Declaring `remote.pluginManager` in `inject`
-   * would park this whole module until the namespace mounts, which is a heavier
-   * coupling than a lazy read on click.
+   * `ctx.get(name)` is the documented unguarded read (Context mixes it onto every
+   * context) and returns `undefined` instead of throwing when the service is not
+   * mounted yet. Declaring `remote.pluginManager` in `inject` would park this
+   * whole module until the namespace mounts, which is a heavier coupling than a
+   * lazy read on click.
+   *
+   * cordis 4.3 replaced the old reflection alias with the `Context.services`
+   * symbol host (DSH 0.4.1-alpha.1, guide `cordis-symbol-hosts`). `ctx.get` is
+   * still the primary path; the symbol host is a fallback for a context whose
+   * reflect mixin is missing. It is read by symbol, which the proxy guard lets
+   * through.
    */
+  const SERVICES_HOST = Symbol.for('cordis.services');
+
   function readService(ctx, name) {
     if (!ctx) return undefined;
     try {
@@ -64,7 +72,8 @@
       if (found) return found;
     } catch {}
     try {
-      const found = ctx.reflect && ctx.reflect.get(name);
+      const host = ctx[SERVICES_HOST];
+      const found = host && typeof host.get === 'function' ? host.get(name) : undefined;
       if (found) return found;
     } catch {}
     return undefined;
@@ -1015,9 +1024,16 @@
             found.push(`get=throw:${messageOf(error)}`);
           }
           try {
-            if (ctx.reflect && ctx.reflect.get) found.push(`reflect=${typeof ctx.reflect.get(MANAGER_SERVICE)}`);
+            const host = ctx[SERVICES_HOST];
+            if (host && typeof host.get === 'function') {
+              found.push(`services=${typeof host.get(MANAGER_SERVICE)}`);
+              if (host.props) {
+                const names = Object.keys(host.props).filter((key) => key.startsWith('remote'));
+                found.push(`props=${names.length ? names.join(',') : 'none'}`);
+              }
+            }
           } catch (error) {
-            found.push(`reflect=throw:${messageOf(error)}`);
+            found.push(`services=throw:${messageOf(error)}`);
           }
           try {
             const connection = readService(ctx, 'connection');
@@ -1026,12 +1042,6 @@
           } catch (error) {
             found.push(`connection=throw:${messageOf(error)}`);
           }
-          try {
-            if (ctx.reflect && ctx.reflect.props) {
-              const names = Object.keys(ctx.reflect.props).filter((key) => key.startsWith('remote'));
-              found.push(`props=${names.length ? names.join(',') : 'none'}`);
-            }
-          } catch {}
           return found.join(' · ') || 'no ctx';
         }
 
@@ -1843,7 +1853,7 @@
           try {
             repo = await repoFor(entry.name, registry);
           } catch (error) {
-            warn(`registry(${entry.name})`, error);
+            warn(`release-notes(${entry.name})`, error);
           }
           if (repo && !blockedRepos.has(repo)) {
             try {

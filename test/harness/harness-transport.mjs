@@ -35,7 +35,7 @@ const ctx = {
     }
     return undefined
   },
-  reflect: { get: () => undefined },
+  [Symbol.for('cordis.services')]: { get: () => undefined },
   effect: (fn) => { const d = fn(); return () => d && d() },
 }
 await import(new URL('../../client.js', import.meta.url).pathname)

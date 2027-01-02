@@ -173,14 +173,14 @@ test('readService returns undefined instead of throwing when absent', () => {
   assert.equal(pure.readService(undefined, 'remote.pluginManager'), undefined);
 });
 
-test('readService prefers ctx.get and survives a throwing proxy', () => {
+test('readService prefers ctx.get and survives a throwing host', () => {
   const service = { listVersions() {} };
   const ctx = {
     get(name) {
       if (name === 'remote.pluginManager') return service;
       return undefined;
     },
-    reflect: {
+    [Symbol.for('cordis.services')]: {
       get() {
         throw new Error('boom');
       },
@@ -189,13 +189,13 @@ test('readService prefers ctx.get and survives a throwing proxy', () => {
   assert.equal(pure.readService(ctx, 'remote.pluginManager'), service);
 });
 
-test('readService falls back to ctx.reflect.get', () => {
+test('readService falls back to the cordis services symbol host', () => {
   const service = { listVersions() {} };
   const ctx = {
     get() {
       throw new Error('proxy guard');
     },
-    reflect: {
+    [Symbol.for('cordis.services')]: {
       get(name) {
         return name === 'remote.pluginManager' ? service : undefined;
       },
@@ -212,7 +212,7 @@ test('readService never reads through the ctx proxy property path', () => {
     get() {
       return undefined;
     },
-    reflect: { get: () => undefined },
+    [Symbol.for('cordis.services')]: { get: () => undefined },
   };
   assert.equal(pure.readService(ctx, 'remote.pluginManager'), undefined);
 });
